@@ -16,6 +16,8 @@ export const PART = {
   hub: 11,
   shaft: 12,
   nuts: 13,
+  washersFront: 14,
+  washersRear: 15,
 };
 
 export const FLAG = {

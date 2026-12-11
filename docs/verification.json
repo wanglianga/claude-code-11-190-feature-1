@@ -3,7 +3,7 @@
     {
       "name": "首帧 < 1.5s（5 Mbps / 100 ms，从导航开始）",
       "ok": true,
-      "detail": "704 ms"
+      "detail": "1395 ms"
     },
     {
       "name": "另一台泵未被请求",
@@ -18,7 +18,7 @@
     {
       "name": "首圈展品资源响应体 ≤ 256 KiB",
       "ok": true,
-      "detail": "63.7 KiB（0.0 + 46.9 + 16.8）"
+      "detail": "79.9 KiB（0.0 + 63.1 + 16.8）"
     },
     {
       "name": "首圈另一台泵零请求（第二类预算）",
@@ -28,7 +28,7 @@
     {
       "name": "首圈时长已记录",
       "ok": true,
-      "detail": "15.02 s after boot"
+      "detail": "23.91 s after boot"
     },
     {
       "name": "首圈已收叶轮资料（A）",
@@ -38,7 +38,7 @@
     {
       "name": "开罩后朝向保持",
       "ok": true,
-      "detail": "angle 5.525 vs 5.525"
+      "detail": "angle 5.009 vs 5.009"
     },
     {
       "name": "开罩后部件属于当前步骤",
@@ -48,7 +48,7 @@
     {
       "name": "点击零件名称属于当前步骤",
       "ok": true,
-      "detail": "已选零件 · 轮毂"
+      "detail": "已选零件 · 叶轮"
     },
     {
       "name": "叶轮页显示 6 片（A）",
@@ -68,7 +68,7 @@
     {
       "name": "关罩后仍可旋转",
       "ok": true,
-      "detail": "delta -2.634 rad"
+      "detail": "delta -2.783 rad"
     },
     {
       "name": "回看内部无新增资源",
@@ -113,7 +113,7 @@
     {
       "name": "切换时才下载 B（有计量）",
       "ok": true,
-      "detail": "63.6 KiB B 资源"
+      "detail": "85.1 KiB B 资源"
     },
     {
       "name": "A 迟到请求未覆盖（无残留 loading）",
@@ -137,14 +137,14 @@
     {
       "name": "上下文丢失期间停止绘制",
       "ok": true,
-      "detail": "245 → 245"
+      "detail": "1434 → 1434"
     },
     {
       "name": "上下文恢复后继续绘制并保持身份",
       "ok": true,
-      "detail": "245 → 283, B"
+      "detail": "1434 → 1647, B"
     }
   ],
   "failures": 0,
-  "generatedAt": "2026-12-11T00:13:16.282Z"
+  "generatedAt": "2026-12-11T04:40:05.918Z"
 }

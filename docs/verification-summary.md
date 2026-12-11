@@ -1,6 +1,9 @@
 # 验收记录（空缓存 Chromium · 5 Mbps 下行 · 100 ms RTT）
 
-生成时间：2026-12-11T00:13:16.282Z
+> 本文是 `tests/verify.mjs` 的 29 项首帧/预算/身份/上下文验收；按画面选零件的 51 项专项验收见
+> [verification-picking-summary.md](./verification-picking-summary.md)（原始数据 `verification-picking.json`）。
+
+生成时间：2026-12-11T04:20:58.352Z
 
 共 29 项检查，失败 **0** 项。
 

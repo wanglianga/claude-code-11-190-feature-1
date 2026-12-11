@@ -34,9 +34,35 @@ export const PART_NAMES: Record<number, string> = {
   6: "护罩螺栓",
   7: "铭牌",
   8: "泵腔",
-  9: "叶轮",
-  10: "轮毂",
-  11: "轴",
+  9: "腔体",
+  10: "叶轮",
+  11: "轮毂",
+  12: "轴",
+  13: "后螺母",
+  14: "前垫圈",
+  15: "后垫圈",
+};
+
+/** Detail-fragment part ids hidden behind a closed guard and not pickable. */
+export const INTERNAL_PART_IDS = new Set([9, 10, 11, 12]);
+
+/** Notes keys used by the runtime manifest's partNotes table. */
+export const PART_NOTE_KEYS: Record<number, string> = {
+  1: "body",
+  2: "base",
+  3: "outlet",
+  4: "guard",
+  5: "handle",
+  6: "frontBolt",
+  7: "plate",
+  8: "bore",
+  9: "cavity",
+  10: "impeller",
+  11: "hub",
+  12: "shaft",
+  13: "rearNut",
+  14: "frontWasher",
+  15: "rearWasher",
 };
 
 export const FLAG_ATTACH_GUARD = 1;

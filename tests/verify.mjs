@@ -105,7 +105,11 @@ async function dragTurn(page, { steps = 26, dx = 70, dy = 0, startX = 0.46, star
 
 async function main() {
   const browser = await chromium.launch({
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-background-timer-throttling"],
+    args: [
+      "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+      "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+      "--disable-frame-rate-limit", "--disable-gpu-vsync",
+    ],
   });
 
   /* ================= 1. Boot + first lap ================= */

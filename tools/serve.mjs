@@ -48,10 +48,13 @@ const COMPRESSIBLE = new Set([".html", ".js", ".css", ".json", ".bin", ".svg"]);
 const gzipCache = new Map();
 
 function gz(file) {
-  if (gzipCache.has(file)) return gzipCache.get(file);
+  const stat = fs.statSync(file);
+  const hit = gzipCache.get(file);
+  // Invalidate when the asset is re-baked while the server stays running.
+  if (hit && hit.mtimeMs === stat.mtimeMs) return hit.packed;
   const raw = fs.readFileSync(file);
   const packed = zlib.gzipSync(raw, { level: 9 });
-  gzipCache.set(file, packed);
+  gzipCache.set(file, { packed, mtimeMs: stat.mtimeMs });
   return packed;
 }
 

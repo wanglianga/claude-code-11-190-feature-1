@@ -8,6 +8,7 @@ interface Props {
   onStep(step: 0 | 1 | 2): void;
   onSelectPump(id: "A" | "B"): void;
   onNudge(delta: number): void;
+  onDenseView(): void;
 }
 
 const STEPS = [
@@ -16,7 +17,7 @@ const STEPS = [
   { step: 2 as const, key: "study", short: "查看叶轮" },
 ];
 
-export function Guide({ exhibit, view, busy, onStep, onSelectPump, onNudge }: Props) {
+export function Guide({ exhibit, view, busy, onStep, onSelectPump, onNudge, onDenseView }: Props) {
   const [modelEcho, setModelEcho] = useState<string>();
 
 
@@ -77,11 +78,20 @@ export function Guide({ exhibit, view, busy, onStep, onSelectPump, onNudge }: Pr
           onClick={() => onNudge(-Math.PI / 6)}>⟲</button>
         <div className="hint" data-testid="hint">
           <b>{step < 3 ? exhibit.steps[step].hint : ""}</b>
-          <small>拖动模型旋转 · 方向键或两侧按钮微调</small>
+          <small>拖动模型旋转 · 方向键或两侧按钮微调 · 点击零件看说明，空白处取消</small>
         </div>
         <button type="button" className="rotate" data-testid="nudge-right" aria-label="向右转"
           onClick={() => onNudge(Math.PI / 6)}>⟳</button>
       </div>
+
+      <button
+        type="button"
+        className="dense-btn"
+        data-testid="dense-view"
+        onClick={onDenseView}
+      >
+        进入密集检修视图（多组相同螺栓 / 垫圈重叠）
+      </button>
     </section>
   );
 }

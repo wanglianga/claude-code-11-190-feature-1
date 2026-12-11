@@ -105,6 +105,48 @@ export function InstrumentPanel({ view, exhibit, catalog, firstFrameMs }: Props)
         </div>
       </div>
 
+      <div className="panel-cols">
+        <div className="req-list">
+          <h3>点选计时（高亮 &amp; 说明预算 150 ms）</h3>
+          {snap.picks.length === 0 && <p className="muted">点击零件开始记录：等待、额外画面更新次数。</p>}
+          <ul className="pick-list" data-testid="pick-list">
+            {snap.picks.slice(-12).map((p) => (
+              <li key={p.id} className={p.superseded ? "superseded" : ""}>
+                <span className={`ev ${p.cleared ? "ev-clear" : "ev-pick"}`}>
+                  {p.cleared ? "clear" : `#${p.partId ?? "-"}${p.instance !== undefined ? `·${p.instance + 1}` : ""}`}
+                </span>
+                <span className="mono">{p.waitMs !== undefined ? `${p.waitMs.toFixed(1)} ms` : "…"}</span>
+                <span className="mono">+{p.extraFrames ?? 0} 帧</span>
+                <span className="mono">{p.superseded ? "被覆盖" : "已显示"}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="stage-list">
+          <h3>帧间隔与绘制时间（持续转动 p95 ≤ 85 ms）</h3>
+          <ul data-testid="frame-stats">
+            <li>
+              <span>持续转动相邻帧 p95</span>
+              <span className="mono" data-testid="frame-p95">{snap.frames.p95 !== undefined ? `${snap.frames.p95.toFixed(1)} ms` : "—"}</span>
+              <span className="mono">样本 {snap.frames.count}</span>
+              <span className="mono time">max {snap.frames.max !== undefined ? `${snap.frames.max.toFixed(1)} ms` : "—"}</span>
+            </li>
+            <li>
+              <span>只转动绘制 p95</span>
+              <span className="mono">{snap.drawTimes.spin.count ? `${snap.drawTimes.spin.p95Ms.toFixed(2)} ms` : "—"}</span>
+              <span className="mono">均值 {snap.drawTimes.spin.count ? `${snap.drawTimes.spin.meanMs.toFixed(2)} ms` : "—"}</span>
+              <span className="mono time">{snap.drawTimes.spin.count} 帧</span>
+            </li>
+            <li>
+              <span>连续点选绘制 p95</span>
+              <span className="mono">{snap.drawTimes.picking.count ? `${snap.drawTimes.picking.p95Ms.toFixed(2)} ms` : "—"}</span>
+              <span className="mono">均值 {snap.drawTimes.picking.count ? `${snap.drawTimes.picking.meanMs.toFixed(2)} ms` : "—"}</span>
+              <span className="mono time">{snap.drawTimes.picking.count} 帧</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
       <div className="event-log">
         <h3>操作与实测记录</h3>
         {snap.events.length === 0 && <p className="muted">转一圈、开罩、回看、换泵都会记录在这里。</p>}

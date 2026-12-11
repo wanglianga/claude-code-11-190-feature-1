@@ -10,11 +10,11 @@
       "id": "A",
       "home": {
         "file": "A-home.bin",
-        "bytes": 48064,
-        "gzipBytes": 27589,
-        "sha256": "9e910838302eb57836fe1d67cd8a5555c03a376eba4d906d154c5771e9b3c993",
-        "vertices": 2506,
-        "triangles": 2928
+        "bytes": 64624,
+        "gzipBytes": 34451,
+        "sha256": "82fae24e051f13209e6f1c687b91c3095d4c7f23854908b79fd5988f16395f13",
+        "vertices": 3466,
+        "triangles": 3744
       },
       "detail": {
         "file": "A-impeller.bin",
@@ -29,11 +29,11 @@
       "id": "B",
       "home": {
         "file": "B-home.bin",
-        "bytes": 43756,
-        "gzipBytes": 25244,
-        "sha256": "53d0f91dfd7d2aa8e7852ed73ca465dddfd0280c7833d14420409d4b13a76ee8",
-        "vertices": 2303,
-        "triangles": 2616
+        "bytes": 65788,
+        "gzipBytes": 34356,
+        "sha256": "c7b271cd01a713628caf09fbac101fa1275a5d64bf89ce31c2e576082b0c1b3d",
+        "vertices": 3583,
+        "triangles": 3704
       },
       "detail": {
         "file": "B-impeller.bin",
@@ -47,9 +47,9 @@
   ],
   "files": {
     "A-home.bin": {
-      "bytes": 48064,
-      "gzipBytes": 27589,
-      "sha256": "9e910838302eb57836fe1d67cd8a5555c03a376eba4d906d154c5771e9b3c993"
+      "bytes": 64624,
+      "gzipBytes": 34451,
+      "sha256": "82fae24e051f13209e6f1c687b91c3095d4c7f23854908b79fd5988f16395f13"
     },
     "A-impeller.bin": {
       "bytes": 17152,
@@ -57,9 +57,9 @@
       "sha256": "f80130639ee72ecb7bdd05082c0d0a3f2f9908a26845a67585cefd6cb1097bdc"
     },
     "B-home.bin": {
-      "bytes": 43756,
-      "gzipBytes": 25244,
-      "sha256": "53d0f91dfd7d2aa8e7852ed73ca465dddfd0280c7833d14420409d4b13a76ee8"
+      "bytes": 65788,
+      "gzipBytes": 34356,
+      "sha256": "c7b271cd01a713628caf09fbac101fa1275a5d64bf89ce31c2e576082b0c1b3d"
     },
     "B-impeller.bin": {
       "bytes": 21400,

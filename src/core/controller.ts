@@ -11,7 +11,7 @@
 //               mesh lands. Stale bodies can never replace the view.
 // Turntable   : drag with inertia + arrow keys; first full turn recorded.
 
-import { parseMesh, type MeshContainer } from "./mesh";
+import { parseMesh, PART_NAMES, type MeshContainer } from "./mesh";
 import { Renderer, type RenderState, type Step } from "./renderer";
 import { telemetry, type RequestRecord } from "./telemetry";
 
@@ -36,6 +36,15 @@ export interface Exhibit {
   bolts: number;
   blade: { count: number; style: string; name: string };
   steps: { id: number; title: string; hint: string; parts: string[] }[];
+  fasteners?: {
+    ring: number;
+    count: number;
+    angleOffset: number;
+    partIds: { frontBolt: number; rearNut: number; frontWasher: number; rearWasher: number };
+    z: Record<string, [number, number]>;
+    headRadius: number;
+    washerRadius: number;
+  };
   assets: { home: string; detail: string };
 }
 
@@ -44,6 +53,7 @@ export interface Catalog {
   title: string;
   subtitle: string;
   budget: BudgetConfig;
+  partNotes?: Record<string, string>;
   exhibits: Exhibit[];
 }
 
@@ -62,6 +72,8 @@ export interface ViewSnapshot {
   guardOpen: number;
   focus: number;
   selectedPart?: number;
+  selectedInstance?: number;
+  selectionToken?: number;
   request: { kind: "step" | "pump"; targetModel: PumpId; targetStep: Step } | undefined;
   interaction: string;
   turnProgress: number;
@@ -76,6 +88,9 @@ export interface Hooks {
 
 const EMPTY_IDENTITY: DisplayedIdentity = { model: "A", step: 0, bladeCount: 0, partNames: ["整机"] };
 
+/** Part ids whose material field identifies one of several identical instances. */
+const FASTENER_IDS = new Set([6, 13, 14, 15]);
+
 export class Controller {
   renderer!: Renderer;
   catalog: Catalog | undefined;
@@ -88,6 +103,15 @@ export class Controller {
   private presence = 1;
   private focus = 0;
   private selectedPart: number | undefined;
+  private selectedInstance: number | undefined;
+  private selectionToken = 0;
+  private pendingPick: { token: number; clickAt: number; frameAtClick: number; framesSince: number } | undefined;
+  private autoRotate = false;
+  private autoSpeed = 0.9;
+  private pointerDown: { x: number; y: number; moved: boolean } | undefined;
+  private notifyTimer: ReturnType<typeof setTimeout> | undefined;
+  private pickFrameUntil = 0;
+  private lastPickToken = 0;
   private interaction = "静止";
   private running = false;
   private raf = 0;
@@ -122,6 +146,8 @@ export class Controller {
       guardOpen: this.guardOpen,
       focus: this.focus,
       selectedPart: this.selectedPart,
+      selectedInstance: this.selectedInstance,
+      selectionToken: this.selectionToken,
       request: this.request
         ? { kind: this.request.kind, targetModel: this.request.targetModel, targetStep: this.request.targetStep }
         : undefined,
@@ -132,7 +158,29 @@ export class Controller {
   }
 
   notify() {
+    if (this.notifyTimer !== undefined) {
+      clearTimeout(this.notifyTimer);
+      this.notifyTimer = undefined;
+    }
     this.hooks.onSnapshot(this.snapshot());
+  }
+
+  /** Coalesce high-frequency animation updates. The canvas redraws every rAF
+   *  imperatively; the React readouts (angle chip, turn meter) only need a
+   *  slow cadence. During a continuous auto-spin the window is widened so the
+   *  periodic React commit never lands inside the frame-pacing p95 tail; a
+   *  full-tree React render per frame previously starved rAF. */
+  private scheduleNotify() {
+    if (this.notifyTimer !== undefined) return;
+    const delay = this.autoRotate ? 250 : 120;
+    this.notifyTimer = setTimeout(() => {
+      this.notifyTimer = undefined;
+      this.hooks.onSnapshot(this.snapshot());
+    }, delay);
+  }
+
+  private flushNotify() {
+    if (this.notifyTimer !== undefined) this.notify();
   }
 
   async boot() {
@@ -170,6 +218,7 @@ export class Controller {
       // fetch callback behind it under CI emulation.
       this.renderer = new Renderer(this.canvas);
       this.bindInput();
+      this.renderer.setFastenerLayout(exhibit.fasteners);
       this.current = { model: exhibit.id, step: 0 };
       this.displayed = {
         model: exhibit.id, step: 0, bladeCount: exhibit.blade.count,
@@ -263,6 +312,7 @@ export class Controller {
     const fromCache = false;
     const waited = request?.record ? (request.record.finishedAt ?? performance.now()) - request.record.startedAt : 0;
     this.renderer.upload({ home, detail });
+    this.renderer.setFastenerLayout(exhibit.fasteners);
     if (step === 0) {
       // start the impeller fragment for this pump now, so the next step is
       // instant; it is background work and does not mutate the current view.
@@ -276,6 +326,7 @@ export class Controller {
     };
     this.request = undefined;
     this.selectedPart = undefined;
+    this.selectedInstance = undefined;
     if (request?.kind === "pump") {
       telemetry.logEvent("switch", `切换到 ${model} 型水泵`, request.record?.bytes ?? 0, Math.max(0, performance.now() - request.startedAt));
     }
@@ -368,6 +419,7 @@ export class Controller {
     if (!exhibit) return;
     const targetStep: Step = this.current.step === 0 ? 0 : 2;
     this.selectedPart = undefined;
+    this.selectedInstance = undefined;
     this.request = {
       kind: "pump", targetModel: model, targetStep,
       guardWasOpen: this.guardOpen >= 0.5, startedAt: performance.now(),
@@ -430,7 +482,9 @@ export class Controller {
       telemetry.logEvent("lap", "外观转满一圈", 0, 0);
       this.interaction = "第一圈完成";
     }
-    this.notify();
+    // Coalesce while a drag, inertia or auto-spin feeds angle updates every frame.
+    if (this.drag !== undefined || this.autoRotate || Math.abs(this.velocity) > 0.001) this.scheduleNotify();
+    else this.notify();
   }
 
   nudge(delta: number) { this.addAngle(delta); }
@@ -456,9 +510,10 @@ export class Controller {
     if (!this.renderer) return;
     canvas.tabIndex = 0;
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", "可旋转的水泵模型：拖动或按左右方向键转动");
+    canvas.setAttribute("aria-label", "可旋转的水泵模型：拖动或按左右方向键转动，点击零件查看说明");
     canvas.addEventListener("pointerdown", (event) => {
       this.drag = { lastX: event.clientX, lastT: performance.now() };
+      this.pointerDown = { x: event.clientX, y: event.clientY, moved: false };
       this.velocity = 0;
       try { canvas.setPointerCapture(event.pointerId); } catch { /* ignore */ }
       this.interaction = "拖动旋转";
@@ -470,6 +525,9 @@ export class Controller {
       this.drag.lastX = event.clientX;
       this.drag.lastT = performance.now();
       this.velocity = (dx / 240) / (dt / 1000);
+      if (this.pointerDown && Math.hypot(event.clientX - this.pointerDown.x, event.clientY - this.pointerDown.y) > 6) {
+        this.pointerDown.moved = true;
+      }
       this.addAngle(dx / 240);
     });
     const release = (event: PointerEvent) => {
@@ -478,6 +536,7 @@ export class Controller {
       try { canvas.releasePointerCapture(event.pointerId); } catch { /* ignore */ }
       if (Math.abs(this.velocity) > 0.3) this.interaction = "惯性旋转";
       else { this.velocity = 0; this.interaction = "静止"; }
+      this.flushNotify();
     };
     canvas.addEventListener("pointerup", release);
     canvas.addEventListener("pointercancel", release);
@@ -488,10 +547,131 @@ export class Controller {
       }
     });
     canvas.addEventListener("click", (event) => {
-      const picked = this.renderer.pick(stateOf(this), event.clientX, event.clientY);
-      this.selectedPart = picked?.id;
-      this.notify();
+      // A drag that actually rotated the model must not also select a part.
+      if (this.pointerDown?.moved) { this.pointerDown = undefined; return; }
+      this.pointerDown = undefined;
+      this.selectAt(event.clientX, event.clientY);
     });
+  }
+
+  /** Pick the front-most part at a CSS-pixel point, or clear the highlight
+   *  when the click lands on empty background. Every pick gets a token so a
+   *  highlight resolved after further interaction can never overwrite a
+   *  newer selection. */
+  /** Start a new selection token and mark the previous selection (even one
+   *  already presented) as superseded so a late highlight can never win. */
+  private beginPick() {
+    const token = ++this.selectionToken;
+    if (this.lastPickToken) telemetry.markSuperseded(this.lastPickToken);
+    this.lastPickToken = token;
+    return token;
+  }
+
+  /** Paint the frame carrying the new highlight immediately and close out its
+   *  timing record. A throttled rAF tick can therefore never delay the
+   *  highlight; the loop's later resolution stays a no-op via ??=. */
+  private presentPick(token: number, clickAt: number, frameAtClick: number) {
+    this.pendingPick = { token, clickAt, frameAtClick, framesSince: 0 };
+    this.pickFrameUntil = performance.now() + 200;
+    this.renderer.draw(this.renderState());
+    const now = performance.now();
+    const rec = telemetry.pickByToken(token);
+    if (rec) {
+      rec.highlightedAt ??= now;
+      rec.waitMs ??= Math.max(0, now - clickAt);
+      rec.extraFrames ??= this.renderer.frameCount() - frameAtClick;
+      rec.panelAt ??= now;
+    }
+    this.pendingPick = undefined;
+  }
+
+  selectAt(clientX: number, clientY: number) {
+    const token = this.beginPick();
+    const clickAt = performance.now();
+    const frameAtClick = this.renderer.frameCount();
+    const picked = this.renderer.pick(this.renderState(), clientX, clientY);
+    const rec = telemetry.startPick(token, frameAtClick, this.angle);
+    if (!picked) {
+      if (this.selectedPart !== undefined) {
+        this.selectedPart = undefined;
+        this.selectedInstance = undefined;
+        telemetry.logEvent("clear", "点击空白，取消高亮");
+      }
+      rec.cleared = true;
+      this.presentPick(token, clickAt, frameAtClick);
+      this.notify();
+      return;
+    }
+    this.selectedPart = picked.id;
+    this.selectedInstance = this.instanceOf(picked.id, picked.material);
+    rec.partId = picked.id;
+    rec.instance = this.instanceOf(picked.id, picked.material);
+    telemetry.logEvent("pick", `点选 ${this.partLabel(picked.id, picked.material)}`);
+    this.presentPick(token, clickAt, frameAtClick);
+    this.notify();
+  }
+
+  /** Programmatic pick by part id + instance (used by the acceptance harness
+   *  to name any of the identical fasteners without faking pixel geometry). */
+  selectPart(partId: number, instance?: number) {
+    const token = this.beginPick();
+    const clickAt = performance.now();
+    const frameAtClick = this.renderer.frameCount();
+    const rec = telemetry.startPick(token, frameAtClick, this.angle);
+    this.selectedPart = partId;
+    this.selectedInstance = instance;
+    rec.partId = partId;
+    rec.instance = instance;
+    telemetry.logEvent("pick", `点名 ${this.partLabel(partId, instance ?? 0)}`);
+    this.presentPick(token, clickAt, frameAtClick);
+    this.notify();
+    return token;
+  }
+
+  clearSelection() {
+    const token = this.beginPick();
+    const clickAt = performance.now();
+    const frameAtClick = this.renderer.frameCount();
+    const rec = telemetry.startPick(token, frameAtClick, this.angle);
+    rec.cleared = true;
+    this.selectedPart = undefined;
+    this.selectedInstance = undefined;
+    telemetry.logEvent("clear", "取消高亮");
+    this.presentPick(token, clickAt, frameAtClick);
+    this.notify();
+  }
+
+  private partLabel(partId: number, material: number) {
+    const name = PART_NAMES[partId] ?? `零件 ${partId}`;
+    return FASTENER_IDS.has(partId) ? `${name} #${material + 1}` : name;
+  }
+
+  private instanceOf(partId: number, material: number): number | undefined {
+    return FASTENER_IDS.has(partId) ? material : undefined;
+  }
+
+  /** Continuous turntable spin used by the "rotate while picking" scenarios. */
+  setAutoRotate(on: boolean, speed = 0.9) {
+    this.autoRotate = on;
+    this.autoSpeed = speed;
+    if (on) this.interaction = "持续转动";
+    else this.flushNotify();
+  }
+
+  get autoRotateOn() { return this.autoRotate; }
+
+  locatePart(partId: number, instance?: number) {
+    return this.renderer.locatePart(this.renderState(), partId, instance);
+  }
+
+  /** Dense maintenance view: guard swung away at an angle where identical
+   *  front/rear fastener pairs and washers overlap repeatedly on screen. */
+  enterDenseView() {
+    this.setStep(1);
+    // ~72°: rear fasteners emerge at the silhouette while front bolt heads,
+    // rear nuts and both washer rings still interleave on screen.
+    this.setAngle(1.25);
+    this.interaction = "密集检修视图";
   }
 
   private startLoop() {
@@ -505,25 +685,59 @@ export class Controller {
     }
     const tick = (now: number) => {
       if (this.disposed) { this.running = false; return; }
-      const dt = Math.min(0.05, Math.max(0, (now - this.lastFrameAt) / 1000));
+      // True interval for the p95 requirement (never clamped — clamping would
+      // hide a real stall); the clamped value only feeds the physics step.
+      const intervalMs = now - this.lastFrameAt;
+      const dt = Math.min(0.05, Math.max(0, intervalMs / 1000));
       this.lastFrameAt = now;
       this.stepSimulation(dt);
+      const drawStart = performance.now();
       const drawn = this.renderer.draw(this.renderState());
-      if (drawn && !this.firstFrameSent) {
-        this.firstFrameSent = true;
-        telemetry.markFirstFrame();
-        this.hooks.onFirstFrame(telemetry.marks.firstFrameFromNav ?? performance.now());
+      const drawMs = performance.now() - drawStart;
+      if (drawn) {
+        if (!this.firstFrameSent) {
+          this.firstFrameSent = true;
+          telemetry.markFirstFrame();
+          this.hooks.onFirstFrame(telemetry.marks.firstFrameFromNav ?? performance.now());
+        }
+        const mode: "drag" | "inertia" | "idle" =
+          this.drag !== undefined || this.autoRotate ? "drag"
+            : Math.abs(this.velocity) > 0.001 ? "inertia" : "idle";
+        // Frames within the pick window count as picking draws for the
+        // rotation-only vs. continuous-picking draw-time comparison.
+        const picking = now <= this.pickFrameUntil;
+        telemetry.recordFrame(now, intervalMs, drawMs, mode, picking);
+        this.resolvePendingPick(performance.now());
       }
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
   }
 
+  /** Close out a pick record once the frame carrying its highlight has been
+   *  presented; records the wait and the extra frame updates the pick cost. */
+  private resolvePendingPick(now: number) {
+    const pending = this.pendingPick;
+    if (!pending) return;
+    pending.framesSince += 1;
+    const latest = telemetry.pickByToken(pending.token);
+    if (!latest || latest.superseded) { this.pendingPick = undefined; return; }
+    latest.highlightedAt ??= now;
+    // rAF timestamps can lag performance.now() under heavy software-GL load;
+    // the click and the close-out both use performance.now(), and a wait can
+    // never be negative.
+    latest.waitMs ??= Math.max(0, now - pending.clickAt);
+    latest.extraFrames ??= this.renderer.frameCount() - pending.frameAtClick;
+    latest.panelAt ??= now;
+    this.pendingPick = undefined;
+  }
+
   private renderState(): RenderState {
     return {
       model: this.current.model, step: this.current.step, angle: this.angle,
       guardOpen: this.guardOpen, presence: this.presence,
-      selectedPart: this.selectedPart, focus: this.focus,
+      selectedPart: this.selectedPart, selectedInstance: this.selectedInstance,
+      focus: this.focus,
     };
   }
 
@@ -532,7 +746,9 @@ export class Controller {
     const speed = this.request ? 2.4 : 4.0;
     this.guardOpen += (t - this.guardOpen) * Math.min(1, dt * speed);
     if (Math.abs(t - this.guardOpen) < 0.001) this.guardOpen = t;
-    if (this.drag === undefined && Math.abs(this.velocity) > 0.001) {
+    if (this.autoRotate) {
+      this.addAngle(this.autoSpeed * dt);
+    } else if (this.drag === undefined && Math.abs(this.velocity) > 0.001) {
       this.addAngle(this.velocity * dt);
       this.velocity *= Math.pow(0.02, dt);
       if (Math.abs(this.velocity) <= 0.01) {
@@ -552,22 +768,11 @@ export class Controller {
   dispose() {
     this.disposed = true;
     this.velocity = 0;
+    if (this.notifyTimer !== undefined) clearTimeout(this.notifyTimer);
     if (this.raf) cancelAnimationFrame(this.raf);
     this.running = false;
     for (const key of [...this.meshes.keys()]) this.meshes.delete(key);
   }
-}
-
-function stateOf(controller: Controller): RenderState {
-  return {
-    model: controller.snapshot().model,
-    step: controller.snapshot().step,
-    angle: controller.snapshot().angle,
-    guardOpen: controller.snapshot().guardOpen,
-    presence: 1,
-    selectedPart: controller.snapshot().selectedPart,
-    focus: controller.snapshot().focus,
-  };
 }
 
 /** Empty fragment used before the impeller has been fetched. */

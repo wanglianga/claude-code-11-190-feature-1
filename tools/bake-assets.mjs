@@ -29,6 +29,18 @@ const FLAG_ATTACH_GUARD = FLAG.attachGuard;
 const FLAG_TEXTURED = FLAG.textured;
 const FLAG_METAL = FLAG.metal;
 
+// Fastener layout shared by every pump: front bolt heads ride on the guard
+// (z≈0.40..0.45), rear nuts sit on the back plate (z≈-0.34..-0.30) with the
+// SAME radius and head size, so a front/back pair overlaps on screen at angle 0
+// and swaps depth when the turntable reaches the back. Washers use the same
+// radius ring so several identical parts overlap repeatedly in dense views.
+const FASTENER = {
+  ring: 0.565,
+  frontWasher: { z0: 0.388, z1: 0.402, r: 0.047 },
+  rearNut: { z0: -0.338, z1: -0.302 },
+  rearWasher: { z0: -0.302, z1: -0.288, r: 0.047 },
+};
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(root, 'data');
 const OUT = path.join(root, 'public', 'assets');
@@ -41,10 +53,10 @@ const hex = (h) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-function addPart(parts, id, flags, color, fn) {
+function addPart(parts, id, flags, color, fn, material = 0) {
   const b = new Builder();
   fn(b);
-  parts.push({ id, flags, color, builder: b });
+  parts.push({ id, flags, color, material, builder: b });
 }
 
 function buildHome(pump) {
@@ -98,14 +110,40 @@ function buildHome(pump) {
       b.torusZ(0, 0.795, 0.384, 0.095, 0.030, 0, Math.PI * 2, 20, 6);
     }
   });
+  // Fasteners: each KIND is one merged part record holding every ring
+  // instance's geometry (one draw call per kind — 35→~15 calls, essential for
+  // the 4x-CPU frame budget). Per-instance identity for picking/highlight is
+  // carried at runtime by the manifest's `fasteners` layout, not by geometry.
+  const ring = FASTENER.ring;
   addPart(parts, PART.bolts, FLAG_ATTACH_GUARD, [214, 190, 120, 255], (b) => {
-    const ring = 0.565;
     for (let i = 0; i < pump.bolts; i++) {
       const a = (i / pump.bolts) * Math.PI * 2 + Math.PI / pump.bolts;
       const x = ring * Math.cos(a), y = ring * Math.sin(a);
-      // head in front of the guard
       b.tubeZ(x, y, 0.398, 0.438, 0.036, 8);
       b.tubeZ(x, y, 0.438, 0.452, 0.018, 6);
+    }
+  });
+  addPart(parts, PART.washersFront, FLAG_ATTACH_GUARD, [188, 168, 112, 255], (b) => {
+    for (let i = 0; i < pump.bolts; i++) {
+      const a = (i / pump.bolts) * Math.PI * 2 + Math.PI / pump.bolts;
+      const x = ring * Math.cos(a), y = ring * Math.sin(a);
+      b.tubeZ(x, y, FASTENER.frontWasher.z0, FASTENER.frontWasher.z1, FASTENER.frontWasher.r, 10);
+    }
+  });
+  addPart(parts, PART.nuts, 0, [202, 178, 116, 255], (b) => {
+    // SAME silhouette as the front bolt heads, on the back plate.
+    for (let i = 0; i < pump.bolts; i++) {
+      const a = (i / pump.bolts) * Math.PI * 2 + Math.PI / pump.bolts;
+      const x = ring * Math.cos(a), y = ring * Math.sin(a);
+      b.tubeZ(x, y, FASTENER.rearNut.z0, FASTENER.rearNut.z1, 0.036, 8);
+      b.tubeZ(x, y, FASTENER.rearNut.z1, FASTENER.rearNut.z1 + 0.014, 0.018, 6);
+    }
+  });
+  addPart(parts, PART.washersRear, 0, [176, 158, 108, 255], (b) => {
+    for (let i = 0; i < pump.bolts; i++) {
+      const a = (i / pump.bolts) * Math.PI * 2 + Math.PI / pump.bolts;
+      const x = ring * Math.cos(a), y = ring * Math.sin(a);
+      b.tubeZ(x, y, FASTENER.rearWasher.z0, FASTENER.rearWasher.z1, FASTENER.rearWasher.r, 10);
     }
   });
   addPart(parts, PART.plate, 0, [212, 180, 92, 255], (b) => {
@@ -228,6 +266,7 @@ const runtime = {
   title: pumps.title,
   subtitle: pumps.subtitle,
   budget: manifest.budget,
+  partNotes: pumps.partNotes,
   exhibits: pumps.exhibits.map((p) => ({
     id: p.id,
     name: p.name,
@@ -246,6 +285,22 @@ const runtime = {
     bolts: p.bolts,
     blade: { count: p.blade.count, style: p.blade.style, name: p.blade.name },
     steps: p.steps,
+    // Per-instance fastener layout for depth-correct picking of the identical
+    // front bolts / rear nuts / washers in dense maintenance views.
+    fasteners: {
+      ring: FASTENER.ring,
+      count: p.bolts,
+      angleOffset: Math.PI / p.bolts,
+      partIds: { frontBolt: PART.bolts, rearNut: PART.nuts, frontWasher: PART.washersFront, rearWasher: PART.washersRear },
+      z: {
+        frontBolt: [0.398, 0.452],
+        frontWasher: [FASTENER.frontWasher.z0, FASTENER.frontWasher.z1],
+        rearNut: [FASTENER.rearNut.z0, FASTENER.rearNut.z1],
+        rearWasher: [FASTENER.rearWasher.z0, FASTENER.rearWasher.z1],
+      },
+      headRadius: 0.036,
+      washerRadius: FASTENER.frontWasher.r,
+    },
     assets: {
       home: `assets/${p.id}-home.bin`,
       detail: `assets/${p.id}-impeller.bin`,

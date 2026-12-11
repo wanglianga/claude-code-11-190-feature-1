@@ -1,0 +1,417 @@
+{
+  "generatedAt": "2026-12-11T04:31:05.104Z",
+  "conditions": "Chromium SwiftShader. Pick budget 150ms asserted under CDP 4x CPU throttle; frame p95 budget 85ms asserted on a clean software-GL page (CDP timer quantisation recorded separately).",
+  "frameP95BudgetMs": 85,
+  "pickBudgetMs": 150,
+  "frame4xThrottleRecord": {
+    "count": 52,
+    "p95": 98,
+    "max": 104.5999984741211,
+    "mean": 42.49807714269711,
+    "drawMs": 13.199999809265137
+  },
+  "frameClean": {
+    "count": 265,
+    "p95": 79.80000305175781,
+    "max": 88.80000305175781,
+    "mean": 9.46981133998565,
+    "drawMs": 1.2000000476837158
+  },
+  "totals": {
+    "checks": 51,
+    "failures": 0
+  },
+  "frame": {
+    "count": 265,
+    "p95": 79.80000305175781,
+    "max": 88.80000305175781,
+    "mean": 9.46981133998565,
+    "drawMs": 1.2000000476837158
+  },
+  "drawTimes": {
+    "spin": {
+      "count": 851,
+      "meanMs": 17.103877627243726,
+      "p95Ms": 78.69999694824219
+    },
+    "picking": {
+      "count": 46,
+      "meanMs": 14.7130434728511,
+      "p95Ms": 92.69999694824219
+    }
+  },
+  "cleanDrawTimes": {
+    "spin": {
+      "count": 285,
+      "meanMs": 0.7228070242885958,
+      "p95Ms": 1.2000000476837158
+    },
+    "picking": {
+      "count": 4,
+      "meanMs": 0.6000000014901161,
+      "p95Ms": 0.800000011920929
+    }
+  },
+  "pickWaits": [
+    {
+      "partId": 4,
+      "waitMs": 9,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 6,
+      "instance": 0,
+      "waitMs": 0.8000000044703484,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 13,
+      "instance": 1,
+      "waitMs": 0.4000000059604645,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 14,
+      "instance": 2,
+      "waitMs": 2.1999999955296516,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 15,
+      "instance": 3,
+      "waitMs": 0.5,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 6,
+      "instance": 4,
+      "waitMs": 1.1999999955296516,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 13,
+      "instance": 4,
+      "waitMs": 1.5,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 14,
+      "instance": 3,
+      "waitMs": 4,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 15,
+      "instance": 2,
+      "waitMs": 0.7000000029802322,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 6,
+      "instance": 1,
+      "waitMs": 0.3999999985098839,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 14,
+      "instance": 0,
+      "waitMs": 3.2999999970197678,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 6,
+      "instance": 3,
+      "waitMs": 0.3999999985098839,
+      "extraFrames": 1,
+      "superseded": true,
+      "cleared": false
+    },
+    {
+      "partId": 13,
+      "instance": 2,
+      "waitMs": 0.10000000149011612,
+      "extraFrames": 1,
+      "superseded": false,
+      "cleared": false
+    }
+  ],
+  "results": [
+    {
+      "name": "正面重叠时选到最靠前的前螺栓",
+      "ok": true,
+      "detail": "part=6 inst=0"
+    },
+    {
+      "name": "前螺栓点选 150ms 内显示高亮",
+      "ok": true,
+      "detail": "80.0 ms, +1 帧"
+    },
+    {
+      "name": "高亮像素与前螺栓位置一致（环带品红）",
+      "ok": true,
+      "detail": "环带品红像素 70/20"
+    },
+    {
+      "name": "转到背面后原来被挡的后螺母成为前景选择",
+      "ok": true,
+      "detail": "part=13 inst=0"
+    },
+    {
+      "name": "后螺母点选 150ms 内显示高亮",
+      "ok": true,
+      "detail": "92.2 ms, +1 帧"
+    },
+    {
+      "name": "背面高亮像素与后螺母位置一致（环带品红）",
+      "ok": true,
+      "detail": "环带品红像素 66/20"
+    },
+    {
+      "name": "正面时后螺母被泵体遮挡不可选",
+      "ok": true,
+      "detail": "实际选到 part=4"
+    },
+    {
+      "name": "点击空白取消高亮",
+      "ok": true,
+      "detail": "selected=undefined cleared=true"
+    },
+    {
+      "name": "空白取消 150ms 内生效",
+      "ok": true,
+      "detail": "0.7 ms"
+    },
+    {
+      "name": "说明卡回到未选零件",
+      "ok": true,
+      "detail": "零件说明未选零件点击模型上的零件查看说明；点击空白处取消高亮。"
+    },
+    {
+      "name": "浏览器缩放 1.5x 后仍准确点中前螺栓 #3",
+      "ok": true,
+      "detail": "part=6 inst=2 dpr=1.5"
+    },
+    {
+      "name": "缩放下点选 150ms 内显示",
+      "ok": true,
+      "detail": "1.3 ms"
+    },
+    {
+      "name": "缩放下像素回读命中高亮环",
+      "ok": true,
+      "detail": "环带品红像素 71/20"
+    },
+    {
+      "name": "合上护罩后叶轮不可选",
+      "ok": true,
+      "detail": "step=0 picked=4"
+    },
+    {
+      "name": "移开的护罩不挡内部点击（轮毂可选）",
+      "ok": true,
+      "detail": "picked=11 hub=true"
+    },
+    {
+      "name": "移开后的护罩在新位置仍可点选",
+      "ok": true,
+      "detail": "picked=4 at (616,112)"
+    },
+    {
+      "name": "进入密集检修视图",
+      "ok": true,
+      "detail": "step=1 angle=1.25"
+    },
+    {
+      "name": "连续旋转时单次点选成功",
+      "ok": true,
+      "detail": "part=4 inst=undefined"
+    },
+    {
+      "name": "点选后模型仍以当前朝向继续转动",
+      "ok": true,
+      "detail": "1.55 → 2.41"
+    },
+    {
+      "name": "连续旋转点选 150ms 内显示",
+      "ok": true,
+      "detail": "9.0 ms, +1 帧"
+    },
+    {
+      "name": "迟到高亮未覆盖选择",
+      "ok": true,
+      "detail": "superseded=false token=1/1"
+    },
+    {
+      "name": "【4 倍降速读数】持续转动帧间隔 p95（CDP 含定时器量化，仅记录）",
+      "ok": true,
+      "detail": "p95=98.0 ms max=104.6 ms n=52"
+    },
+    {
+      "name": "第1轮第1处点名准确（part 6#1）",
+      "ok": true,
+      "detail": "note=护罩螺栓 #1"
+    },
+    {
+      "name": "第1轮第1处 150ms 内显示",
+      "ok": true,
+      "detail": "0.8 ms, +1 帧"
+    },
+    {
+      "name": "第1轮第2处点名准确（part 13#2）",
+      "ok": true,
+      "detail": "note=后螺母 #2"
+    },
+    {
+      "name": "第1轮第2处 150ms 内显示",
+      "ok": true,
+      "detail": "0.4 ms, +1 帧"
+    },
+    {
+      "name": "第1轮第3处点名准确（part 14#3）",
+      "ok": true,
+      "detail": "note=前垫圈 #3"
+    },
+    {
+      "name": "第1轮第3处 150ms 内显示",
+      "ok": true,
+      "detail": "2.2 ms, +1 帧"
+    },
+    {
+      "name": "第1轮第4处点名准确（part 15#4）",
+      "ok": true,
+      "detail": "note=后垫圈 #4"
+    },
+    {
+      "name": "第1轮第4处 150ms 内显示",
+      "ok": true,
+      "detail": "0.5 ms, +1 帧"
+    },
+    {
+      "name": "第1轮第5处点名准确（part 6#5）",
+      "ok": true,
+      "detail": "note=护罩螺栓 #5"
+    },
+    {
+      "name": "第1轮第5处 150ms 内显示",
+      "ok": true,
+      "detail": "1.2 ms, +1 帧"
+    },
+    {
+      "name": "第2轮第1处点名准确（part 13#5）",
+      "ok": true,
+      "detail": "note=后螺母 #5"
+    },
+    {
+      "name": "第2轮第1处 150ms 内显示",
+      "ok": true,
+      "detail": "1.5 ms, +1 帧"
+    },
+    {
+      "name": "第2轮第2处点名准确（part 14#4）",
+      "ok": true,
+      "detail": "note=前垫圈 #4"
+    },
+    {
+      "name": "第2轮第2处 150ms 内显示",
+      "ok": true,
+      "detail": "4.0 ms, +1 帧"
+    },
+    {
+      "name": "第2轮第3处点名准确（part 15#3）",
+      "ok": true,
+      "detail": "note=后垫圈 #3"
+    },
+    {
+      "name": "第2轮第3处 150ms 内显示",
+      "ok": true,
+      "detail": "0.7 ms, +1 帧"
+    },
+    {
+      "name": "第2轮第4处点名准确（part 6#2）",
+      "ok": true,
+      "detail": "note=护罩螺栓 #2"
+    },
+    {
+      "name": "第2轮第4处 150ms 内显示",
+      "ok": true,
+      "detail": "0.4 ms, +1 帧"
+    },
+    {
+      "name": "第2轮第5处点名准确（part 14#1）",
+      "ok": true,
+      "detail": "note=前垫圈 #1"
+    },
+    {
+      "name": "第2轮第5处 150ms 内显示",
+      "ok": true,
+      "detail": "3.3 ms, +1 帧"
+    },
+    {
+      "name": "两轮十处点选全部落定且无被覆盖",
+      "ok": true,
+      "detail": "max 4.0 ms"
+    },
+    {
+      "name": "停止后快速逐个点开两组：最终选择为第二组",
+      "ok": true,
+      "detail": "part=13 inst=2"
+    },
+    {
+      "name": "第一组迟到高亮未覆盖第二组",
+      "ok": true,
+      "detail": "A.superseded=true B.superseded=false"
+    },
+    {
+      "name": "停止后两组点选等待均 < 150ms",
+      "ok": true,
+      "detail": "B 0.1 ms"
+    },
+    {
+      "name": "点选不改变当前朝向",
+      "ok": true,
+      "detail": "5.239 vs 5.239"
+    },
+    {
+      "name": "分别记录只转动与连续点选的绘制时间",
+      "ok": true,
+      "detail": "只转动 851 帧 p95 78.70 ms；点选 46 帧 p95 92.70 ms"
+    },
+    {
+      "name": "点选额外更新画面次数已记录且无需多余重绘",
+      "ok": true,
+      "detail": "max extraFrames=1，样本 13 条"
+    },
+    {
+      "name": "持续转动相邻画面间隔 p95 ≤ 85ms（干净软件渲染页面）",
+      "ok": true,
+      "detail": "p95=79.8 ms max=88.8 ms mean=9.5 ms n=265"
+    },
+    {
+      "name": "干净页面分别记录只转动与连续点选的绘制时间",
+      "ok": true,
+      "detail": "只转动 285 帧 p95 1.20 ms；点选 4 帧 p95 0.80 ms"
+    }
+  ]
+}

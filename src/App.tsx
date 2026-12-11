@@ -3,6 +3,7 @@ import { Controller, type Catalog, type ViewSnapshot } from "./core/controller";
 import { telemetry } from "./core/telemetry";
 import { InstrumentPanel } from "./ui/InstrumentPanel";
 import { Guide } from "./ui/Guide";
+import { PartNote } from "./ui/PartNote";
 import { PART_NAMES } from "./core/mesh";
 
 export interface TestApi {
@@ -15,6 +16,18 @@ export interface TestApi {
   close(): void;
   step(n: number): void;
   pick(model: "A" | "B"): void;
+  selectAt(clientX: number, clientY: number): void;
+  selectPart(partId: number, instance?: number): number;
+  clearSelection(): void;
+  setAutoRotate(on: boolean, speed?: number): void;
+  locate(partId: number, instance?: number): { x: number; y: number; z: number; radius: number; ringInnerPx?: number; ringOuterPx?: number } | undefined;
+  pixel(clientX: number, clientY: number): [number, number, number, number];
+  readAll(): { width: number; height: number; rgba: Uint8Array };
+  canvasRect(): DOMRect;
+  frameStats(mode?: "drag" | "inertia" | "idle", since?: number): unknown;
+  drawTimes(): unknown;
+  picks(): unknown[];
+  resetTelemetry(): void;
 }
 
 declare global {
@@ -78,6 +91,18 @@ export function App() {
       close: () => controller.closeGuard(),
       step: (n) => controller.setStep(n as 0 | 1 | 2),
       pick: (model) => controller.selectPump(model),
+      selectAt: (x, y) => controller.selectAt(x, y),
+      selectPart: (partId, instance) => controller.selectPart(partId, instance),
+      clearSelection: () => controller.clearSelection(),
+      setAutoRotate: (on, speed) => controller.setAutoRotate(on, speed),
+      locate: (partId, instance) => controller.locatePart(partId, instance),
+      pixel: (x, y) => controller.renderer.readPixel(x, y),
+      readAll: () => controller.renderer.readAll(),
+      canvasRect: () => controller.renderer.canvasRect(),
+      frameStats: (mode, since) => telemetry.frameStats(mode, since),
+      drawTimes: () => telemetry.drawTimeReport(),
+      picks: () => telemetry.snapshot().picks,
+      resetTelemetry: () => telemetry.reset(),
     };
     return () => {
       unsub();
@@ -121,9 +146,14 @@ export function App() {
                   : stageLabel(view.displayed.step)}
               </strong>
               <span className="muted" data-testid="parts-line">{view.displayed.partNames.join(" · ")}</span>
-              {view.selectedPart && (
+              {view.selectedPart !== undefined && (
                 <span className="selected-chip" data-testid="selected-part">
                   已选零件 · {PART_NAMES[view.selectedPart] ?? "未知"}
+                  {view.selectedInstance !== undefined &&
+                    (view.selectedPart === 6 || view.selectedPart === 13 ||
+                      view.selectedPart === 14 || view.selectedPart === 15)
+                    ? ` #${view.selectedInstance + 1}`
+                    : ""}
                 </span>
               )}
             </div>
@@ -143,6 +173,7 @@ export function App() {
           onStep={(step) => controllerRef.current?.setStep(step)}
           onSelectPump={(id) => controllerRef.current?.selectPump(id)}
           onNudge={(delta) => controllerRef.current?.nudge(delta)}
+          onDenseView={() => controllerRef.current?.enterDenseView()}
         />
       </section>
 
@@ -154,6 +185,7 @@ export function App() {
             <p className="subtitle">{catalog?.subtitle}</p>
           </header>
           <p className="intro">{exhibit.intro}</p>
+          <PartNote view={view} catalog={catalog} />
           <dl className="facts" data-testid="facts">
             <dt>机型</dt><dd>{exhibit.kind}</dd>
             <dt>护罩握把</dt><dd>{exhibit.description.handle}</dd>
